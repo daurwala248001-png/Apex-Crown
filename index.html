@@ -270,7 +270,29 @@ body.playing .row.cur .eq i{animation:eq .7s infinite ease-in-out alternate}
 .access .ag{font:700 clamp(32px,10vw,76px)/1 var(--f-mono);letter-spacing:.12em;color:var(--ok);text-shadow:0 0 22px rgba(82,192,140,.7);animation:agin .45s ease-out both}
 .access small{display:block;margin-top:14px;font:500 12px var(--f-mono);letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
 @keyframes agin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.hud .rec,.pulse,.access .ag{animation:none}body.playing .row.cur .eq i{animation:none}.toast,.bubble{transition:none}.mascot.sleepy .zz{animation:none;opacity:.8}}
+.chk{display:flex;align-items:center;gap:10px;font:400 12px/1.4 var(--f-mono);color:var(--mute);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--ok);flex:none}
+.vapps li b.pv{font:500 9px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ok);border:1px solid var(--ok);border-radius:999px;padding:1px 6px}
+/* smoother feel */
+html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+button,a,input,.row .main{touch-action:manipulation}
+.btn,.chipbtn,.row .main,.row,.vapps li,.vapps li button.go{transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .12s ease,box-shadow .18s ease}
+.btn:active:not(:disabled),.chipbtn:active:not(:disabled),.vapps li:active{transform:scale(.97)}
+.vapps li:hover{border-color:var(--ok);box-shadow:0 0 0 1px rgba(82,192,140,.25)}
+.row .main:active{background:rgba(255,255,255,.05)}
+.vault.in{animation:vin .42s cubic-bezier(.2,.8,.2,1)}
+.vault.in .vapps li{animation:vtile .4s cubic-bezier(.2,.8,.2,1) both}
+.vault.in .vapps li:nth-child(2){animation-delay:.05s}.vault.in .vapps li:nth-child(3){animation-delay:.1s}.vault.in .vapps li:nth-child(n+4){animation-delay:.15s}
+.access:not([hidden]){animation:afade .25s ease-out}
+.sheet-wrap:not([hidden]){animation:afade .18s ease-out}
+.sheet-wrap:not([hidden]) .sheet{animation:sheetin .26s cubic-bezier(.2,.8,.2,1)}
+.lib ul{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.toast{transition:opacity .25s ease}
+@keyframes vin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes vtile{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes afade{from{opacity:0}to{opacity:1}}
+@keyframes sheetin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.vault.in,.vault.in .vapps li,.access,.sheet-wrap,.sheet{animation:none!important}.btn,.chipbtn,.row,.vapps li{transition:none}.hud .rec,.pulse,.access .ag{animation:none}body.playing .row.cur .eq i{animation:none}.toast,.bubble{transition:none}.mascot.sleepy .zz{animation:none;opacity:.8}}
 </style>
 </head>
 <body>
@@ -424,9 +446,10 @@ body.playing .row.cur .eq i{animation:eq .7s infinite ease-in-out alternate}
           <form class="appform" id="appForm" autocomplete="off">
             <input id="appName" placeholder="Name (e.g. Chess)" maxlength="30" aria-label="App name">
             <input id="appTarget" placeholder="Package (com.chess) or web link" maxlength="200" aria-label="Android package name or web link" autocapitalize="off" spellcheck="false">
+            <label class="chk"><input type="checkbox" id="appPriv"><span>Open links in a Firefox private tab</span></label>
             <button class="btn pri" type="submit">Add app</button>
           </form>
-          <small class="vault-empty" style="display:block;padding-top:8px">Opens apps through Chrome on Android. This keeps a shortcut out of sight here; to hide the real icon, use your phone's Hide apps or Secure Folder.</small>
+          <small class="vault-empty" style="display:block;padding-top:8px">Opens apps through Chrome on Android. Links can open in a Firefox private tab if Firefox is installed. This keeps a shortcut out of sight here; to hide the real icon, use your phone's Hide apps or Secure Folder.</small>
         </div>
       </section>
       <div class="lib-tools" id="libTools" hidden>
@@ -450,7 +473,7 @@ body.playing .row.cur .eq i{animation:eq .7s infinite ease-in-out alternate}
 
 <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"></div></div>
 <div class="access" id="access" hidden role="status"><div><div class="ag">ACCESS GRANTED</div><small>Secret folder open</small></div></div>
-<script type="application/json" id="relnotes">{"notes": ["Secret folder now holds hidden app shortcuts: add an app by package name or link, open it after unlocking.", "Track hiding works as before."]}</script>
+<script type="application/json" id="relnotes">{"notes": ["Hidden app links can open in a Firefox private tab (tick the option when adding a link).", "Smoother animations: the secret folder slides in, buttons and sheets glide, lists fade in."]}</script>
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="drop" id="drop" hidden><div>Drop audio to add it</div></div>
@@ -458,7 +481,7 @@ body.playing .row.cur .eq i{animation:eq .7s infinite ease-in-out alternate}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='1.3.0';
+var APP_VERSION='1.4.0';
 var MAX_FILE=200*1024*1024;
 var $=function(id){return document.getElementById(id)};
 var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
@@ -1183,7 +1206,7 @@ function lockVault(silent){
 }
 function openVault(){
   S.vaultOpen=true;resetBag();renderList();refresh();
-  var v=$('vault');try{v.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){}
+  var v=$('vault');v.classList.remove('in');void v.offsetWidth;v.classList.add('in');try{v.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){}
   say('granted',true);
 }
 var APPS=[];
@@ -1194,16 +1217,22 @@ function renderApps(){
   APPS.forEach(function(a,i){
     var li=document.createElement('li'),g=document.createElement('button'),ic=document.createElement('i'),n=document.createElement('span'),r=document.createElement('button');
     g.type='button';g.className='go';ic.textContent=(a.n||'?').charAt(0).toUpperCase();n.textContent=a.n;
-    g.append(ic,n);g.addEventListener('click',function(){launchApp(a)});
+    if(a.p){var bd=document.createElement('b');bd.className='pv';bd.textContent='Private';g.append(ic,n,bd);}else g.append(ic,n);g.addEventListener('click',function(){launchApp(a)});
     r.type='button';r.className='rm';r.textContent='\u00d7';r.setAttribute('aria-label','Remove '+a.n);
     r.addEventListener('click',function(){APPS.splice(i,1);saveApps();renderApps();});
     li.append(g,r);ul.appendChild(li);
   });
   $('appCount').textContent=APPS.length;$('appEmpty').hidden=APPS.length>0;
 }
+function firefoxPrivate(u){
+  var m=/^(https?):\/\/([^#]*)/i.exec(u);
+  if(!m||!/Android/i.test(navigator.userAgent)){window.open(u,'_blank','noopener');return;}
+  toast('Opening in Firefox private tab\u2026');
+  location.href='intent://'+m[2]+'#Intent;scheme='+m[1].toLowerCase()+';action=android.intent.action.VIEW;package=org.mozilla.firefox;B.private_browsing_mode=true;S.browser_fallback_url='+encodeURIComponent(u)+';end';
+}
 function launchApp(a){
   var t=a.t;
-  if(/^https?:\/\//i.test(t)){window.open(t,'_blank','noopener');return;}
+  if(/^https?:\/\//i.test(t)){if(a.p)firefoxPrivate(t);else window.open(t,'_blank','noopener');return;}
   location.href='intent://#Intent;package='+encodeURIComponent(t)+';end';
   toast('Opening '+a.n+'\u2026');
 }
@@ -1212,7 +1241,8 @@ $('appForm').addEventListener('submit',function(e){
   var n=$('appName').value.trim(),t=$('appTarget').value.trim();
   if(!n||!t){toast('Add a name and a package or link');return;}
   if(!/^https?:\/\//i.test(t)&&!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(t)){toast('Use a package like com.chess or a link starting with https://');return;}
-  APPS.push({n:n,t:t});saveApps();renderApps();$('appName').value='';$('appTarget').value='';
+  var pv=$('appPriv').checked&&/^https?:\/\//i.test(t);
+  APPS.push(pv?{n:n,t:t,p:1}:{n:n,t:t});saveApps();renderApps();$('appName').value='';$('appTarget').value='';$('appPriv').checked=false;
 });
 function accessBeep(){
   if(!A.ctx)return;
