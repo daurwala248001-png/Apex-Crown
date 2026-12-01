@@ -447,8 +447,9 @@ button,a,input,.row .main{touch-action:manipulation}
           <form class="appform" id="appForm" autocomplete="off">
             <input id="appName" placeholder="Name (e.g. Chess)" maxlength="30" aria-label="App name">
             <input id="appTarget" placeholder="Package (com.chess) or web link" maxlength="200" aria-label="Android package name or web link" autocapitalize="off" spellcheck="false">
-            <label class="chk"><input type="checkbox" id="appPriv"><span>Open links in a Firefox private tab</span></label>
+            <label class="chk"><input type="checkbox" id="appPriv"><span>Open links in a private tab</span></label>
             <label class="chk sel"><span>Private tab browser</span><select id="ffPkg" aria-label="Which Firefox to use">
+              <option value="chrome-incognito">Chrome incognito (best effort)</option>
               <option value="org.mozilla.firefox">Firefox</option>
               <option value="org.mozilla.firefox_beta">Firefox Beta</option>
               <option value="org.mozilla.fenix">Firefox Nightly</option>
@@ -481,7 +482,7 @@ button,a,input,.row .main{touch-action:manipulation}
 
 <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"></div></div>
 <div class="access" id="access" hidden role="status"><div><div class="ag">ACCESS GRANTED</div><small>Secret folder open</small></div></div>
-<script type="application/json" id="relnotes">{"notes": ["Choose which Firefox opens private links: Firefox, Beta, Nightly or Focus.", "Tip: set the choice once in the Hidden apps form."]}</script>
+<script type="application/json" id="relnotes">{"notes": ["New private-tab option: Chrome incognito (best effort; also copies the link)."]}</script>
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.flac,.opus" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="drop" id="drop" hidden><div>Drop audio to add it</div></div>
@@ -489,7 +490,7 @@ button,a,input,.row .main{touch-action:manipulation}
 <script>
 (function(){
 'use strict';
-var APP_VERSION='1.5.0';
+var APP_VERSION='1.6.0';
 var MAX_FILE=200*1024*1024;
 var $=function(id){return document.getElementById(id)};
 var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
@@ -1236,7 +1237,14 @@ function ffPkg(){var v='org.mozilla.firefox';try{v=localStorage.getItem('apex.ff
 function firefoxPrivate(u){
   var m=/^(https?):\/\/([^#]*)/i.exec(u);
   if(!m||!/Android/i.test(navigator.userAgent)){window.open(u,'_blank','noopener');return;}
-  toast('Opening in Firefox private tab\u2026');
+  var pk=ffPkg();
+  if(pk==='chrome-incognito'){
+    try{navigator.clipboard&&navigator.clipboard.writeText(u)}catch(e){}
+    toast('Link copied. If Chrome opens a normal tab, paste it into an incognito tab.');
+    setTimeout(function(){location.href='intent://'+m[2]+'#Intent;scheme='+m[1].toLowerCase()+';action=android.intent.action.VIEW;package=com.android.chrome;B.com.google.android.apps.chrome.EXTRA_OPEN_NEW_INCOGNITO_TAB=true;S.browser_fallback_url='+encodeURIComponent(u)+';end'},900);
+    return;
+  }
+  toast('Opening in private tab\u2026');
   location.href='intent://'+m[2]+'#Intent;scheme='+m[1].toLowerCase()+';action=android.intent.action.VIEW;package='+ffPkg()+';B.private_browsing_mode=true;S.browser_fallback_url='+encodeURIComponent(u)+';end';
 }
 function launchApp(a){
